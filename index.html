@@ -45,6 +45,19 @@
       .game-cursor {
         cursor: crosshair;
       }
+
+      /* Falling Text Animation */
+      @keyframes dropLetter {
+        0% { transform: translateY(-100vh); opacity: 0; }
+        70% { transform: translateY(20px); opacity: 1; }
+        85% { transform: translateY(-10px); }
+        100% { transform: translateY(0); opacity: 1; }
+      }
+      .falling-letter {
+        display: inline-block;
+        animation: dropLetter 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        opacity: 0; /* Start hidden */
+      }
     </style>
   <script type="importmap">
 {

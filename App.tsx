@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { CameraId, GameStatus, AnimatronicId, AnimatronicState, GameState, Language, Difficulty } from './types';
 import { TICK_RATE_MS, PATHS, MOVEMENT_CHECK_INTERVAL, TRANSLATIONS, JUMPSCARE_SOUNDS, AMBIENCE_SOUND } from './constants';
@@ -55,6 +54,24 @@ const NIGHT_DIFFICULTY = {
   5: { Freddy: 8, Bonnie: 12, Chica: 12, Foxy: 12, Puppet: 10, Springtrap: 15, GoldenFreddy: 15, GlamrockFreddy: 15, GlamrockChica: 15, RoxanneWolf: 15 },
 };
 
+// Component for the animated title letters
+const FallingTitle: React.FC<{ text: string }> = ({ text }) => {
+  const letters = text.split('');
+  return (
+    <h1 className="text-5xl md:text-7xl font-bold tracking-tighter drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] text-red-600 text-center flex flex-wrap justify-center gap-1">
+      {letters.map((char, index) => (
+        <span
+          key={index}
+          className="falling-letter"
+          style={{ animationDelay: `${index * 0.1}s` }}
+        >
+          {char === ' ' ? '\u00A0' : char}
+        </span>
+      ))}
+    </h1>
+  );
+};
+
 export default function App() {
   const [gameState, setGameState] = useState<GameState>(INITIAL_STATE);
   const [viewX, setViewX] = useState(50); 
@@ -73,7 +90,8 @@ export default function App() {
       [AnimatronicId.ROXANNE_WOLF]: 0,
   });
   
-  const [timeAccumulator, setTimeAccumulator] = useState(0); 
+  // Use Ref for accumulator to prevent useEffect dependency loops and re-renders
+  const timeAccumulatorRef = useRef(0);
   
   const tickRef = useRef<any>(null);
   const ventTimerRef = useRef<number>(0); 
@@ -120,9 +138,13 @@ export default function App() {
   // Main Loop
   useEffect(() => {
     if (gameState.status !== GameStatus.PLAYING && gameState.status !== GameStatus.POWER_OUT) return;
+    
+    // Clear existing interval if any to avoid duplicates
+    if (tickRef.current) clearInterval(tickRef.current);
+
     tickRef.current = setInterval(gameTick, TICK_RATE_MS);
     return () => clearInterval(tickRef.current);
-  }, [gameState.status, gameState.power, gameState.time, gameState.powerOutTimer, gameState.difficulty, timeAccumulator]);
+  }, [gameState.status]); // Only restart loop on status change
 
   // Separate Fast Loop for Music Box Winding
   useEffect(() => {
@@ -174,7 +196,8 @@ export default function App() {
     setGameState(prev => {
         // --- TIME SYSTEM ---
         let newTime = prev.time;
-        let nextTimeAccumulator = timeAccumulator + TICK_RATE_MS;
+        // Use ref for accumulator
+        let nextTimeAccumulator = timeAccumulatorRef.current + TICK_RATE_MS;
         
         let secondsPerHour = 20; 
         
@@ -195,7 +218,8 @@ export default function App() {
             nextTimeAccumulator = 0; 
         }
 
-        setTimeAccumulator(nextTimeAccumulator);
+        // Update Ref
+        timeAccumulatorRef.current = nextTimeAccumulator;
 
         if (newTime >= 6) {
             return { ...prev, status: GameStatus.WIN };
@@ -380,9 +404,6 @@ export default function App() {
             });
         }
 
-        // Logic to update Vent Door State based on AI (Force Open logic removed as per request "Close forever")
-        // Just keeping standard mechanics
-
         // PUPPET
         if (prev.musicBoxLevel <= 0) {
              if (Math.random() > 0.8) triggerKill(AnimatronicId.PUPPET);
@@ -505,7 +526,7 @@ export default function App() {
           });
       }
 
-      setTimeAccumulator(0);
+      timeAccumulatorRef.current = 0;
       ventTimerRef.current = 0;
 
       setGameState(prev => ({
@@ -618,9 +639,8 @@ export default function App() {
           <div className="w-full h-screen bg-black flex flex-col items-center justify-center text-white relative overflow-hidden font-mono">
               <StaticNoise opacity={0.15} />
               <div className="z-50 text-center flex flex-col items-center gap-6">
-                <h1 className="text-5xl md:text-7xl font-bold tracking-tighter animate-pulse drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] text-red-600">
-                    FIVE NIGHTS<br />AT REACT'S
-                </h1>
+                {/* Falling Title */}
+                <FallingTitle text="FIVE NIGHTS AT REACT'S" />
                 
                 <div className="flex gap-4 text-yellow-500">
                     <Star fill={gameState.stars >= 1 ? "currentColor" : "none"} className={gameState.stars >= 1 ? "" : "opacity-20"} size={32} />

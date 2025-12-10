@@ -12,8 +12,13 @@ const StaticNoise: React.FC<{ opacity?: number }> = ({ opacity = 0.1 }) => {
     let animationId: number;
 
     const resize = () => {
-      canvas.width = window.innerWidth / 2;
-      canvas.height = window.innerHeight / 2;
+      // Ensure dimensions are valid to prevent createImageData error
+      const w = Math.floor(window.innerWidth / 2);
+      const h = Math.floor(window.innerHeight / 2);
+      if (w > 0 && h > 0) {
+        canvas.width = w;
+        canvas.height = h;
+      }
     };
     window.addEventListener('resize', resize);
     resize();
@@ -21,19 +26,28 @@ const StaticNoise: React.FC<{ opacity?: number }> = ({ opacity = 0.1 }) => {
     const draw = () => {
       const w = canvas.width;
       const h = canvas.height;
-      const idata = ctx.createImageData(w, h);
-      const buffer32 = new Uint32Array(idata.data.buffer);
-      const len = buffer32.length;
-
-      for (let i = 0; i < len; i++) {
-        if (Math.random() < 0.5) {
-          buffer32[i] = 0xff000000;
-        } else {
-            // White with varying alpha
-            buffer32[i] = 0xffffffff; 
-        }
+      if (w === 0 || h === 0) {
+          animationId = requestAnimationFrame(draw);
+          return;
       }
-      ctx.putImageData(idata, 0, 0);
+      
+      try {
+          const idata = ctx.createImageData(w, h);
+          const buffer32 = new Uint32Array(idata.data.buffer);
+          const len = buffer32.length;
+    
+          for (let i = 0; i < len; i++) {
+            if (Math.random() < 0.5) {
+              buffer32[i] = 0xff000000;
+            } else {
+                // White with varying alpha
+                buffer32[i] = 0xffffffff; 
+            }
+          }
+          ctx.putImageData(idata, 0, 0);
+      } catch (e) {
+          console.warn("Canvas noise error:", e);
+      }
       animationId = requestAnimationFrame(draw);
     };
 
